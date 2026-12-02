@@ -552,7 +552,8 @@ QString QGLTetraViewer::helpHtml() const {
       "<h3>Visualization</h3>"
       "<ul>"
       "<li><b>Surface</b>: solid, wireframe or hidden. Surface and wireframe "
-      "colors can be changed with the color buttons.</li>"
+      "colors can be changed with the color buttons. The Transparency slider "
+      "sets the alpha channel of the surface color.</li>"
       "<li><b>Surface Transform</b>: scale (logarithmic slider, 0.0001 to "
       "10000) and rotate a loaded surface mesh around its center. The "
       "original is kept, <i>Reset Transform</i> restores it. A generated "
@@ -941,9 +942,10 @@ void QGLTetraViewer::saveSurface() {
 void QGLTetraViewer::selectSurfaceColor() {
   QColor c =
       QColorDialog::getColor(tMesh->GetSurfaceColor(), this, "Surface Color",
-                             QColorDialog::DontUseNativeDialog);
+                             QColorDialog::DontUseNativeDialog |
+                                 QColorDialog::ShowAlphaChannel);
   if (c.isValid()) {
-    tMesh->SetSurfaceSolidColor(c.red(), c.green(), c.blue());
+    tMesh->SetSurfaceSolidColor(c.red(), c.green(), c.blue(), c.alpha());
     update();
   }
 }

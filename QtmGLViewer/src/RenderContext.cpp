@@ -52,12 +52,19 @@ uniform mat4 u_projection;
 uniform mat3 u_normalMatrix;
 uniform vec3 u_color;
 uniform bool u_useVertexColor;
+// > 0 moves the geometry towards the camera by this fraction of its distance
+uniform float u_depthBias;
 out vec3 v_normal;
 out vec3 v_color;
 void main() {
   v_normal = u_normalMatrix * a_normal;
   v_color = u_useVertexColor ? a_color : u_color;
-  gl_Position = u_projection * u_view * u_model * vec4(a_position, 1.0);
+  vec4 eye = u_view * u_model * vec4(a_position, 1.0);
+  if (u_projection[2][3] != 0.0)
+    eye.xyz *= 1.0 - u_depthBias;  // perspective: same screen position
+  else
+    eye.z += u_depthBias * abs(eye.z);
+  gl_Position = u_projection * eye;
 }
 )";
 
@@ -66,11 +73,13 @@ in vec3 v_normal;
 in vec3 v_color;
 uniform float u_specular;
 uniform float u_shininess;
+uniform float u_alpha;
 out vec4 fragColor;
 void main() {
   // two-sided lighting: back faces use the flipped normal
   vec3 n = gl_FrontFacing ? v_normal : -v_normal;
-  fragColor = vec4(qtmHeadlight(n, v_color, u_specular, u_shininess), 1.0);
+  fragColor = vec4(qtmHeadlight(n, v_color, u_specular, u_shininess),
+                   u_alpha);
 }
 )";
 
@@ -137,6 +146,7 @@ bool RenderContext::initialize() {
 
 void RenderContext::beginFrame(const Camera &camera) {
   camera_ = &camera;
+  transparentDraws_.clear();
   view_ = camera.viewMatrix();
   projection_ = camera.projectionMatrix();
 }
@@ -158,16 +168,48 @@ void RenderContext::setMatrixUniforms(QOpenGLShaderProgram &program,
 void RenderContext::drawSolid(const MeshBuffer &mesh, const QColor &color,
                               const QMatrix4x4 &model, float specular,
                               float shininess) const {
-  if (!valid_ || mesh.isEmpty()) return;
+  const float alpha = color.isValid() ? float(color.alphaF()) : 1.0f;
+  if (!valid_ || mesh.isEmpty() || alpha <= 0.0f) return;
+  if (alpha < 1.0f) {
+    transparentDraws_.push_back(
+        {&mesh, color, model, specular, shininess, alpha});
+    return;
+  }
+  drawSolidNow({&mesh, color, model, specular, shininess, 1.0f});
+}
+
+void RenderContext::drawTransparent() {
+  // Moves transparent surfaces slightly towards the camera, so that they
+  // reliably stay in front of opaque geometry at (almost) the same depth,
+  // e.g. a surface and the boundary of the tetra mesh inside.
+  const float depthBias = 3e-4f;
+  QOpenGLExtraFunctions *f = gl();
+  for (const SolidDraw &d : transparentDraws_) {
+    // front layer only: a depth pre-pass, then only the nearest layer
+    // passes the depth test (GL_LEQUAL) and is blended
+    f->glColorMask(GL_FALSE, GL_FALSE, GL_FALSE, GL_FALSE);
+    f->glDepthMask(GL_TRUE);
+    drawSolidNow(d, depthBias);
+    f->glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
+    f->glDepthMask(GL_FALSE);
+    drawSolidNow(d, depthBias);
+  }
+  f->glDepthMask(GL_TRUE);
+  transparentDraws_.clear();
+}
+
+void RenderContext::drawSolidNow(const SolidDraw &d, float depthBias) const {
   QOpenGLShaderProgram &program = *solidProgram_;
   program.bind();
-  setMatrixUniforms(program, model);
-  program.setUniformValue("u_color", toVector(color));
+  setMatrixUniforms(program, d.model);
+  program.setUniformValue("u_color", toVector(d.color));
   program.setUniformValue("u_useVertexColor",
-                          mesh.hasAttribute(MeshBuffer::Color));
-  program.setUniformValue("u_specular", specular);
-  program.setUniformValue("u_shininess", shininess);
-  mesh.draw();
+                          d.mesh->hasAttribute(MeshBuffer::Color));
+  program.setUniformValue("u_specular", d.specular);
+  program.setUniformValue("u_shininess", d.shininess);
+  program.setUniformValue("u_alpha", d.alpha);
+  program.setUniformValue("u_depthBias", depthBias);
+  d.mesh->draw();
   program.release();
 }
 

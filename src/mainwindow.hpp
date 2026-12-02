@@ -66,6 +66,7 @@ class QTetraMesherMainWindow : public QMainWindow {
   void setGridShownSlot();
   void setBBoxVisibleSlot();
   void surfaceVisChanged();
+  void surfaceTransparencyChanged(int percent_);
   void surfaceColorButtonSlot();
   void surfaceWireframeColorButtonSlot();
   void checkSurfaceSlot();

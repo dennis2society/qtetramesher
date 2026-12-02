@@ -13,6 +13,7 @@
 #include <QApplication>
 #include <QElapsedTimer>
 #include <QSettings>
+#include <QSignalBlocker>
 #include <QtConcurrent/QtConcurrent>
 #include <QFileInfo>
 #include <QFrame>
@@ -250,6 +251,8 @@ void QTetraMesherMainWindow::connectSlots() {
   connect(&actionExportTetgen, SIGNAL(triggered()), this, SLOT(exportTetgenSlot()));
   connect(&surfaceVisWidget.surfaceVisComboBox,
           SIGNAL(currentIndexChanged(int)), this, SLOT(surfaceVisChanged()));
+  connect(&surfaceVisWidget.transparencySlider, SIGNAL(valueChanged(int)),
+          this, SLOT(surfaceTransparencyChanged(int)));
   connect(&surfaceVisWidget.surfaceColorButton, SIGNAL(clicked()), this,
           SLOT(surfaceColorButtonSlot()));
   connect(&surfaceVisWidget.surfaceWireframeColorButton, SIGNAL(clicked()),
@@ -369,6 +372,13 @@ void QTetraMesherMainWindow::setBBoxVisibleSlot() {
 void QTetraMesherMainWindow::surfaceVisChanged() {
   int selectedIndex = surfaceVisWidget.surfaceVisComboBox.currentIndex();
   viewer->ToggleTriangleVis(selectedIndex);
+}
+
+void QTetraMesherMainWindow::surfaceTransparencyChanged(int percent_) {
+  QColor c = viewer->tMesh->GetSurfaceColor();
+  c.setAlphaF(1.0f - percent_ / 100.0f);
+  viewer->tMesh->SetSurfaceSolidColor(c.red(), c.green(), c.blue(), c.alpha());
+  viewer->update();
 }
 
 void QTetraMesherMainWindow::surfaceColorButtonSlot() {
@@ -1073,7 +1083,8 @@ void QTetraMesherMainWindow::stopBackgroundTasks() {
 void QTetraMesherMainWindow::on_viewer_onLoad() {}
 
 // Visualization options are stored with QSettings (an ini file on Linux, the
-// registry on Windows). Colors are stored as #rrggbb strings.
+// registry on Windows). Colors are stored as #rrggbb
+// strings, the surface color as #aarrggbb (alpha = transparency).
 void QTetraMesherMainWindow::updateColorButtons() {
   auto style = [](const QColor &c) {
     return QString("QPushButton{background-color: rgb(%1,%2,%3);}\n")
@@ -1083,6 +1094,12 @@ void QTetraMesherMainWindow::updateColorButtons() {
   };
   surfaceVisWidget.surfaceColorButton.setStyleSheet(
       style(viewer->tMesh->GetSurfaceColor()));
+  {
+    // the slider shows the alpha channel of the surface color
+    const QSignalBlocker blocker(surfaceVisWidget.transparencySlider);
+    surfaceVisWidget.transparencySlider.setValue(
+        qRound(100.0 * (1.0 - viewer->tMesh->GetSurfaceColor().alphaF())));
+  }
   surfaceVisWidget.surfaceWireframeColorButton.setStyleSheet(
       style(viewer->tMesh->GetSurfaceWireframeColor()));
   tetraVisWidget.tetraColorButton.setStyleSheet(
@@ -1104,7 +1121,7 @@ void QTetraMesherMainWindow::loadSettings() {
   };
   QGLTetraMesh *mesh = viewer->tMesh;
   QColor c = color("surfaceColor", mesh->GetSurfaceColor());
-  mesh->SetSurfaceSolidColor(c.red(), c.green(), c.blue());
+  mesh->SetSurfaceSolidColor(c.red(), c.green(), c.blue(), c.alpha());
   c = color("surfaceWireframeColor", mesh->GetSurfaceWireframeColor());
   mesh->SetSurfaceWireframeColor(c.red(), c.green(), c.blue());
   c = color("tetraColor", mesh->GetTetraColor());
@@ -1168,7 +1185,8 @@ void QTetraMesherMainWindow::saveSettings() {
   QSettings settings;
   settings.setValue("window/geometry", saveGeometry());
   settings.beginGroup("visualization");
-  settings.setValue("surfaceColor", viewer->tMesh->GetSurfaceColor().name());
+  settings.setValue("surfaceColor",
+                    viewer->tMesh->GetSurfaceColor().name(QColor::HexArgb));
   settings.setValue("surfaceWireframeColor",
                     viewer->tMesh->GetSurfaceWireframeColor().name());
   settings.setValue("tetraColor", viewer->tMesh->GetTetraColor().name());

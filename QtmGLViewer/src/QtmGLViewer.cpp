@@ -233,6 +233,7 @@ void QtmGLViewer::paintGL() {
     gl->glDisable(GL_BLEND);
     gl->glDisable(GL_POLYGON_OFFSET_FILL);
     drawVisualHints();
+    drawTransparentPass();
   } else {
     drawText(10, 30,
              tr("OpenGL 3.3 core profile is not available - see console "
@@ -242,6 +243,22 @@ void QtmGLViewer::paintGL() {
 
   updateFPS();
   drawTextOverlay();
+}
+
+void QtmGLViewer::drawTransparentPass() {
+  if (!context_->hasTransparent()) return;
+  QOpenGLExtraFunctions *gl = context()->extraFunctions();
+  gl->glEnable(GL_DEPTH_TEST);
+  gl->glDisable(GL_CULL_FACE);
+  gl->glDisable(GL_POLYGON_OFFSET_FILL);
+  gl->glEnable(GL_BLEND);
+  // Blend the color only and keep the framebuffer alpha at 1: the widget is
+  // composited with its alpha, so a lower alpha makes the window itself
+  // translucent and the compositor shows stale content through it.
+  gl->glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ZERO,
+                          GL_ONE);
+  context_->drawTransparent();
+  gl->glDisable(GL_BLEND);
 }
 
 void QtmGLViewer::drawVisualHints() {

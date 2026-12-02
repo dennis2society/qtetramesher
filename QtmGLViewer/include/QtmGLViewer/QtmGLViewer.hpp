@@ -5,8 +5,11 @@
  * OpenGL 3.3 core profile.
  *
  * Subclass it and override draw() (and initializeScene()/cleanupScene() for
- * GPU resources). The viewer provides a trackball camera, automatic scene
- * fitting, grid/axis drawing, FPS display and a text overlay.
+ * GPU resources). Transparent meshes (RenderContext::drawSolid() with
+ * alpha < 1) are drawn after the opaque scene, grid and axis; only their
+ * nearest layer is visible. The viewer provides a trackball camera,
+ * automatic scene fitting, grid/axis drawing, FPS display and a text
+ * overlay.
  *
  * Default mouse bindings (same as libQGLViewer):
  *   left drag: rotate around the pivot    left double click: align axes
@@ -117,7 +120,8 @@ class QtmGLViewer : public QOpenGLWidget {
   virtual void initializeScene() {}
   virtual void cleanupScene() {}
   // Draws the scene in world coordinates. Depth test is enabled, face
-  // culling and blending are disabled when it is called.
+  // culling and blending are disabled when it is called. All GL state is
+  // reset afterwards.
   virtual void draw(const qtm::RenderContext &context);
   // Additional 2D drawing on top of the 3D scene.
   virtual void drawOverlay(QPainter &painter);
@@ -144,6 +148,7 @@ class QtmGLViewer : public QOpenGLWidget {
 
   void releaseGLResources();
   void drawVisualHints();
+  void drawTransparentPass();
   void drawTextOverlay();
   void updateFPS();
 

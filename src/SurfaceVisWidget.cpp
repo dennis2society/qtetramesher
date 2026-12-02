@@ -11,7 +11,7 @@
 #include <SurfaceVisWidget.hpp>
 
 SurfaceVisWidget::SurfaceVisWidget(QWidget *parent)
-    : BaseOptionsWidget(parent) {
+    : BaseOptionsWidget(parent), transparencySlider(Qt::Horizontal) {
   labelTitle.setText("Surface Visualization");
   QFont boldFont;
   boldFont.setBold(true);
@@ -24,6 +24,10 @@ SurfaceVisWidget::SurfaceVisWidget(QWidget *parent)
   surfaceVisComboBox.addItem("Wireframe");
   surfaceVisComboBox.addItem("Hidden");
   surfaceVisComboBox.setMaximumHeight(20);
+  transparencyLabel.setText("Transparency");
+  transparencySlider.setRange(0, 100);
+  transparencySlider.setToolTip(
+      "Transparency of the solid surface (0 = opaque, 100 = invisible)");
   checkSurfaceButton.setText("Check Surface Mesh");
   checkSurfaceButton.setToolTip(
       "Check for intersecting triangles, open edges and other defects that "
@@ -31,6 +35,8 @@ SurfaceVisWidget::SurfaceVisWidget(QWidget *parent)
   checkSurfaceButton.setMaximumHeight(20);
   layout.addWidget(&labelTitle);
   layout.addWidget(&surfaceVisComboBox);
+  layout.addWidget(&transparencyLabel);
+  layout.addWidget(&transparencySlider);
   layout.addWidget(&surfaceColorButton);
   layout.addWidget(&surfaceWireframeColorButton);
   layout.addWidget(&checkSurfaceButton);
