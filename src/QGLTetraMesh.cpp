@@ -231,7 +231,7 @@ QGLTetraMesh::QGLTetraMesh()
       octreeBufferMode(-1) {
   top = NULL;
   surf = NULL;
-  surfaceColorSolid = Vec3f(0.3f, 0.3f, 0.3f);
+  surfaceColorSolid = Vec4f(0.3f, 0.3f, 0.3f, 1.0f);
   tetraColorSolid = Vec3f(0.5f, 0.5f, 0.1f);
   tetraColorOuter = Vec3f(0.85f, 0.35f, 0.15f);
   tetraColorInner = Vec3f(0.15f, 0.35f, 0.85f);
@@ -479,7 +479,7 @@ void QGLTetraMesh::Draw(const qtm::RenderContext &context_) {
     case 0:  // surface with normals
       gl->glEnable(GL_CULL_FACE);
       gl->glEnable(GL_POLYGON_OFFSET_FILL);
-      context_.drawSolid(surfaceSolidBuffer, toQColor(surfaceColorSolid),
+      context_.drawSolid(surfaceSolidBuffer, ToQColor(surfaceColorSolid),
                          surfaceModel);
       break;
     default:  // 2 = hidden
@@ -748,6 +748,25 @@ bool QGLTetraMesh::SetSurfaceTransform(float scale_, float xDeg_, float yDeg_,
   boundingVolumeDirty = true;
   isReady = true;
   return true;
+}
+
+bool QGLTetraMesh::ReplaceSurface(const std::vector<Vec3f> &verts_,
+                                  const std::vector<Triangle> &tris_) {
+  if (surf == NULL || !surfaceTransform.HasOriginal() || verts_.empty() ||
+      tris_.empty())
+    return false;
+  std::unique_ptr<TetraTools::TriangleTopology> newSurf(
+      new TetraTools::TriangleTopology());
+  newSurf->Init(verts_, tris_, true);
+  newSurf->GenerateNormals();
+  const float scale = surfaceTransform.GetScale();
+  const Vec3f rotation = surfaceTransform.GetRotation();
+  isReady = false;
+  delete surf;
+  surf = newSurf.release();
+  BeginSurfaceTransform();
+  // also drops the tetra mesh and the octree
+  return SetSurfaceTransform(scale, rotation.x, rotation.y, rotation.z);
 }
 
 void QGLTetraMesh::generateOctree(const unsigned int depth_) {

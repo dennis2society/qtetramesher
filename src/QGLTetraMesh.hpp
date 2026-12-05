@@ -38,6 +38,7 @@
 #include "TetraMeshTools/MeshTransform.h"
 #include "TetraMeshTools/Octree.h"
 #include "TetraMeshTools/TetrahedronTopology.h"
+#include "TetraMeshTools/Vec4f.h"
 
 class QGLTetraMesh {
  private:
@@ -86,7 +87,7 @@ class QGLTetraMesh {
   int boundingVolumeBufferMode;  // bboxMode the buffer was built for
   int octreeBufferMode;          // octreeMode the buffer was built for
 
-  Vec3f surfaceColorSolid;
+  Vec4f surfaceColorSolid;  // alpha < 1 draws the surface transparent
   Vec3f tetraColorSolid;  // tetrahedra with a face on the mesh boundary
   Vec3f tetraColorOuter;  // interior gradient: next to the boundary ...
   Vec3f tetraColorInner;  // ... to the deepest tetrahedra
@@ -148,6 +149,14 @@ class QGLTetraMesh {
   bool PreviewSurfaceTransform(float scale_, float xDeg_, float yDeg_,
                                float zDeg_);
   bool IsPreviewingSurfaceTransform() const { return surfacePreviewing; }
+  /// The loaded surface without the transform (requires CanTransformSurface()).
+  const std::vector<Vec3f> &GetUntransformedSurfaceVertices() const {
+    return surfaceTransform.GetOriginal();
+  }
+  /// Replaces the loaded surface, e.g. by a repaired one, given untransformed
+  /// and keeps the current transform. Removes the tetra mesh and the octree.
+  bool ReplaceSurface(const std::vector<Vec3f> &verts_,
+                      const std::vector<Triangle> &tris_);
 
  private:
   std::string surfaceRepairSummary;
@@ -269,11 +278,8 @@ class QGLTetraMesh {
 
   bool GetTetraDepthColoring() const { return tetraDepthColoring; }
 
-  void SetSurfaceSolidColor(float r, float g, float b) {
-    surfaceColorSolid.x = r;
-    surfaceColorSolid.y = g;
-    surfaceColorSolid.z = b;
-    surfaceColorSolid /= 255.0f;
+  void SetSurfaceSolidColor(float r, float g, float b, float a = 255.0f) {
+    surfaceColorSolid = Vec4f(r, g, b, a) / 255.0f;
   }
 
   void SetTetraWireframeColor(float r, float g, float b) {
@@ -295,6 +301,11 @@ class QGLTetraMesh {
   static QColor ToQColor(const Vec3f &c) {
     return QColor(qRound(c.x * 255.0f), qRound(c.y * 255.0f),
                   qRound(c.z * 255.0f));
+  }
+
+  static QColor ToQColor(const Vec4f &c) {
+    return QColor(qRound(c.x * 255.0f), qRound(c.y * 255.0f),
+                  qRound(c.z * 255.0f), qRound(c.w * 255.0f));
   }
 
   const QColor GetSurfaceColor() { return ToQColor(surfaceColorSolid); }

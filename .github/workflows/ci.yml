@@ -1,0 +1,25 @@
+name: CI
+
+# All platforms in one run: automatically on pushes to branches, on main only manually
+on:
+  push:
+    branches-ignore: [main]
+  workflow_dispatch:
+
+# a new push to the same branch replaces a run that is still in progress
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+# the called workflows may not request more than this
+permissions:
+  contents: read
+  actions: write
+
+jobs:
+  windows:
+    uses: ./.github/workflows/windows.yml
+  linux:
+    uses: ./.github/workflows/linux-appimage.yml
+  macos:
+    uses: ./.github/workflows/macos-arm64.yml

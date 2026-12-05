@@ -233,6 +233,7 @@ void QtmGLViewer::paintGL() {
     gl->glDisable(GL_BLEND);
     gl->glDisable(GL_POLYGON_OFFSET_FILL);
     drawVisualHints();
+    drawTransparentPass();
   } else {
     drawText(10, 30,
              tr("OpenGL 3.3 core profile is not available - see console "
@@ -242,6 +243,22 @@ void QtmGLViewer::paintGL() {
 
   updateFPS();
   drawTextOverlay();
+}
+
+void QtmGLViewer::drawTransparentPass() {
+  if (!context_->hasTransparent()) return;
+  QOpenGLExtraFunctions *gl = context()->extraFunctions();
+  gl->glEnable(GL_DEPTH_TEST);
+  gl->glDisable(GL_CULL_FACE);
+  gl->glDisable(GL_POLYGON_OFFSET_FILL);
+  gl->glEnable(GL_BLEND);
+  // Blend the color only and keep the framebuffer alpha at 1: the widget is
+  // composited with its alpha, so a lower alpha makes the window itself
+  // translucent and the compositor shows stale content through it.
+  gl->glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ZERO,
+                          GL_ONE);
+  context_->drawTransparent();
+  gl->glDisable(GL_BLEND);
 }
 
 void QtmGLViewer::drawVisualHints() {
@@ -269,14 +286,34 @@ void QtmGLViewer::drawTextOverlay() {
   painter.setRenderHint(QPainter::TextAntialiasing);
   painter.setFont(font());
   drawOverlay(painter);
+
+  const QFont &f = painter.font();
+  const double fontSize = f.pixelSize() > 0 ? f.pixelSize() : f.pointSizeF();
+  const QString fpsText = QStringLiteral("%1Hz").arg(
+      double(fps_), 0, 'f', fps_ < 10.0f ? 1 : 0);
+  const QFontMetrics metrics(painter.font());
+  auto textRect = [&metrics](int x, int y, const QString &s) {
+    return QRect(x, y - metrics.ascent(), metrics.horizontalAdvance(s),
+                 metrics.height());
+  };
+  // one dark frame behind all top left texts, like the other overlays
+  QRect frame;
+  if (fpsIsDisplayed_) frame = textRect(10, int(1.5 * fontSize), fpsText);
+  for (const OverlayText &t : overlayTexts_)
+    frame = frame.united(textRect(t.x, t.y, t.text));
+  if (!frame.isNull()) {
+    painter.save();
+    painter.setRenderHint(QPainter::Antialiasing);
+    painter.setPen(Qt::NoPen);
+    painter.setBrush(QColor(0, 0, 0, 170));
+    painter.drawRoundedRect(frame.adjusted(-8, -8, 8, 8), 6, 6);
+    painter.restore();
+  }
+
   if (fpsIsDisplayed_) {
     // same position as libQGLViewer's displayFPS()
-    const QFont &f = painter.font();
-    const double fontSize = f.pixelSize() > 0 ? f.pixelSize() : f.pointSizeF();
     painter.setPen(foregroundColor_);
-    painter.drawText(10, int(1.5 * fontSize),
-                     QStringLiteral("%1Hz").arg(double(fps_), 0, 'f',
-                                                fps_ < 10.0f ? 1 : 0));
+    painter.drawText(10, int(1.5 * fontSize), fpsText);
   }
   for (const OverlayText &t : overlayTexts_) {
     painter.setPen(t.color);

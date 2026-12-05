@@ -13,7 +13,9 @@
 #include <BaseOptionsWidget.hpp>
 #include <QCheckBox>
 #include <QComboBox>
+#include <QLabel>
 #include <QPushButton>
+#include <QSlider>
 
 class SurfaceVisWidget : public BaseOptionsWidget {
   Q_OBJECT
@@ -23,6 +25,8 @@ public:
   void update();
 
   QComboBox surfaceVisComboBox;
+  QLabel transparencyLabel;
+  QSlider transparencySlider;  // 0 = opaque, 100 = invisible
   QPushButton surfaceColorButton;
   QPushButton surfaceWireframeColorButton;
   QPushButton checkSurfaceButton;
