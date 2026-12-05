@@ -84,6 +84,15 @@ set(GEOGRAM_WITH_TETGEN OFF CACHE BOOL "" FORCE)
 # optimizer for the Newton iterations of the remeshing
 set(GEOGRAM_WITH_HLBFGS ON CACHE BOOL "" FORCE)
 FetchContent_MakeAvailable(geogram)
+# geogram 1.9.6 uses std::new_handler without <new> (fixed in 1.10); recent
+# libc++ (macOS) no longer includes it transitively
+set(QTM_GEOGRAM_MEMORY_H "${geogram_SOURCE_DIR}/src/lib/geogram/basic/memory.h")
+file(READ "${QTM_GEOGRAM_MEMORY_H}" QTM_GEOGRAM_MEMORY_CONTENT)
+if(NOT QTM_GEOGRAM_MEMORY_CONTENT MATCHES "#include <new>")
+  string(REPLACE "#include <vector>\n" "#include <vector>\n#include <new>\n"
+         QTM_GEOGRAM_MEMORY_CONTENT "${QTM_GEOGRAM_MEMORY_CONTENT}")
+  file(WRITE "${QTM_GEOGRAM_MEMORY_H}" "${QTM_GEOGRAM_MEMORY_CONTENT}")
+endif()
 add_library(qtm_geogram INTERFACE)
 add_library(geogram::geogram ALIAS qtm_geogram)
 target_link_libraries(qtm_geogram INTERFACE geogram)

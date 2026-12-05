@@ -23,6 +23,18 @@ FetchContent_Declare(delaunay3d
 )
 FetchContent_MakeAvailable(nfg indirect_predicates delaunay3d)
 
+# On ARM, nfg emulates its x86 SIMD code with SIMDe (as nfg's own CMake does)
+if(CMAKE_OSX_ARCHITECTURES MATCHES "arm64" OR
+   CMAKE_SYSTEM_PROCESSOR MATCHES "^(arm64|aarch64|ARM64)$")
+  FetchContent_Declare(simde
+    GIT_REPOSITORY https://github.com/simd-everywhere/simde.git
+    GIT_TAG 71fd833d9666141edcd1d3c109a80e228303d8d7 # v0.8.2
+    SOURCE_SUBDIR do-not-configure
+  )
+  FetchContent_MakeAvailable(simde)
+  set(CDT_SIMDE_INCLUDE_DIR ${simde_SOURCE_DIR}/simde)
+endif()
+
 add_library(CDTWrapper SHARED src/CDTWrapper.cpp include/CDTWrapper.h)
 target_compile_features(CDTWrapper PRIVATE cxx_std_20)
 target_include_directories(CDTWrapper
@@ -31,6 +43,7 @@ target_include_directories(CDTWrapper
     ${nfg_SOURCE_DIR}/include
     ${indirect_predicates_SOURCE_DIR}/include
     ${delaunay3d_SOURCE_DIR}/include
+    ${CDT_SIMDE_INCLUDE_DIR}
 )
 # errors in CDT throw instead of ending the process
 target_compile_definitions(CDTWrapper PRIVATE NFG_IP_ERROR_THROWS)
