@@ -11,10 +11,8 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
-# the called workflows may not request more than this
 permissions:
   contents: read
-  actions: write
 
 jobs:
   windows:

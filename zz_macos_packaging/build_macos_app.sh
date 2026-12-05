@@ -90,7 +90,10 @@ fi
 BAD=0
 while IFS= read -r -d '' f; do
   is_macho "$f" || continue
+  # otool -L also lists a library's own install name, which is not a dependency
+  id="$(otool -D -arch arm64 "$f" | tail -n +2)"
   while read -r dep; do
+    [ "$dep" != "$id" ] || continue
     case "$dep" in
       /usr/lib/*|/System/*) ;;
       @executable_path/../Frameworks/*)
@@ -102,7 +105,7 @@ while IFS= read -r -d '' f; do
       @loader_path/*) ;;
       *) echo "Not bundled: $f -> $dep" >&2; BAD=1 ;;
     esac
-  done < <(otool -L "$f" | tail -n +2 | awk '{print $1}')
+  done < <(otool -L -arch arm64 "$f" | tail -n +2 | awk '{print $1}')
 done < <(find "$APP/Contents" -type f -print0)
 [ "$BAD" -eq 0 ] || { echo "The bundle references libraries outside of it." >&2; exit 1; }
 

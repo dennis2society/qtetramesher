@@ -14,13 +14,13 @@ upload the result as a build artifact. Nothing is attached to a release automati
 ## Triggers
 
 - **Push to any branch except `main`:** `ci.yml` builds all three platforms in one run.
-  If one build fails, it cancels the run, so the other platforms stop as well (a run is
-  only green if all platforms succeed). A new push to the same branch cancels a run of
+  The platforms build independently; the run is only green if all of them succeed, a
+  failed platform is shown in red. A new push to the same branch cancels a run of
   that branch that is still in progress.
 - **`main`:** only manually. Actions tab, **CI**, **Run workflow** builds all platforms;
-  selecting a single platform workflow builds only that one (here a failure cancels
-  nothing else). The buttons only appear for workflow files that exist on `main`; the
-  branch to build is chosen in **Use workflow from**.
+  selecting a single platform workflow builds only that one. The buttons only appear for
+  workflow files that exist on `main`; the branch to build is chosen in
+  **Use workflow from**.
 - Tags do not start any build.
 
 The platform workflows have no triggers of their own besides the manual one; `ci.yml`

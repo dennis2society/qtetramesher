@@ -23,7 +23,6 @@ jobs:
     runs-on: macos-26
     permissions:
       contents: read
-      actions: write  # for cancelling the CI run
     steps:
       - uses: actions/checkout@v4
 
@@ -119,10 +118,3 @@ jobs:
         with:
           name: ${{ env.ARTIFACT_NAME }}
           path: artifact/
-
-      # Inside a CI run (ci.yml) a failed build cancels the other platforms
-      - name: Cancel the other builds
-        if: failure() && github.workflow == 'CI'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh run cancel ${{ github.run_id }} --repo ${{ github.repository }}

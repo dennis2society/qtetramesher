@@ -28,7 +28,6 @@ jobs:
     runs-on: windows-2022
     permissions:
       contents: read
-      actions: write  # for cancelling the CI run
     steps:
       - uses: actions/checkout@v4
 
@@ -152,10 +151,3 @@ jobs:
             zz_installer_windows/QTetraMesher_Win64_*_portable.zip
             zz_installer_windows/QTetraMesher_Setup_*.exe
             zz_installer_windows/SHA256SUMS-windows.txt
-
-      # Inside a CI run (ci.yml) a failed build cancels the other platforms
-      - name: Cancel the other builds
-        if: failure() && github.workflow == 'CI'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh run cancel ${{ github.run_id }} --repo ${{ github.repository }}
