@@ -1,0 +1,128 @@
+name: macOS build (Apple Silicon M5/M6)
+
+on:
+  push:
+    tags: ['v*', '[0-9]*']
+  workflow_dispatch:
+    inputs:
+      cpu:
+        description: 'Clang -mcpu target (apple-m5 also runs on M6; falls back to apple-m4 if the compiler does not know it)'
+        required: false
+        default: 'apple-m5'
+
+env:
+  SOFA_VERSION: 26.06.00
+  GMSH_VERSION: 4.15.2
+  # M5 Macs ship with macOS 26; the Homebrew bottles of the runner need it too
+  MACOSX_DEPLOYMENT_TARGET: '26.0'
+  # passed via env so it is never parsed as script code
+  QTM_CPU: ${{ inputs.cpu || 'apple-m5' }}
+
+jobs:
+  build:
+    runs-on: macos-26
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: fTetWild sources
+        uses: actions/checkout@v4
+        with:
+          repository: wildmeshing/fTetWild
+          path: ftetwild
+
+      # eigen@3: fTetWild/libigl need Eigen 3.4, the default formula is Eigen 5
+      - name: Homebrew packages
+        run: |
+          brew update --quiet || true
+          brew install cgal assimp gmp mpfr boost libomp eigen@3
+          echo "BREW_PREFIX=$(brew --prefix)" >> "$GITHUB_ENV"
+
+      - name: Qt
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: 6.10.*
+          host: mac
+          target: desktop
+          arch: clang_64
+          aqtversion: '>=3.3.0'
+          cache: true
+
+      - name: GMSH SDK and SOFA
+        uses: actions/cache@v4
+        id: sdk-cache
+        with:
+          path: deps
+          key: sdk-macos-arm64-sofa-${{ env.SOFA_VERSION }}-gmsh-${{ env.GMSH_VERSION }}
+
+      - name: Download GMSH SDK and SOFA
+        if: steps.sdk-cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p deps/sofa
+          curl -fsSL "https://gmsh.info/bin/macOS/gmsh-${GMSH_VERSION}-MacOSARM-sdk.tgz" -o gmsh.tgz
+          tar -xzf gmsh.tgz -C deps
+          curl -fsSL "https://github.com/sofa-framework/sofa/releases/download/v${SOFA_VERSION}/SOFA_v${SOFA_VERSION}_MacOS.zip" -o sofa.zip
+          # ditto keeps the symlinks of the dylibs
+          ditto -x -k sofa.zip deps/sofa
+
+      - name: CPU flags
+        run: |
+          if ! [[ "$QTM_CPU" =~ ^[A-Za-z0-9._-]+$ ]]; then
+            echo "Invalid cpu '$QTM_CPU'" >&2; exit 1
+          fi
+          cpu="$QTM_CPU"
+          if ! echo 'int main(){return 0;}' | clang -x c -mcpu="$cpu" -Werror - -o /dev/null 2>/dev/null; then
+            echo "::warning::clang does not know -mcpu=$cpu, using apple-m4 (runs on M5/M6 as well)"
+            cpu=apple-m4
+          fi
+          clang --version
+          echo "Using -mcpu=$cpu"
+          echo "QTM_CPU_FLAGS=-mcpu=$cpu" >> "$GITHUB_ENV"
+
+      - name: Configure
+        run: |
+          SOFA="$(find deps/sofa -mindepth 1 -maxdepth 1 -type d | head -n1)"
+          GMSH="$PWD/deps/gmsh-${GMSH_VERSION}-MacOSARM-sdk"
+          echo "SOFA_LIBS_PATH=$PWD/$SOFA/lib" >> "$GITHUB_ENV"
+          echo "GMSH_LIBS_PATH=$GMSH/lib" >> "$GITHUB_ENV"
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_OSX_ARCHITECTURES=arm64 \
+            -DCMAKE_OSX_DEPLOYMENT_TARGET="$MACOSX_DEPLOYMENT_TARGET" \
+            -DCMAKE_C_FLAGS="$QTM_CPU_FLAGS" \
+            -DCMAKE_CXX_FLAGS="$QTM_CPU_FLAGS" \
+            -DCMAKE_PREFIX_PATH="$QT_ROOT_DIR;$BREW_PREFIX/opt/eigen@3;$BREW_PREFIX" \
+            -DOpenMP_ROOT="$BREW_PREFIX/opt/libomp" \
+            -DEigen3_DIR="$BREW_PREFIX/opt/eigen@3/share/eigen3/cmake" \
+            -DGMP_INCLUDE_DIRS="$BREW_PREFIX/include" \
+            -DGMP_LIBRARIES="$BREW_PREFIX/lib/libgmp.dylib" \
+            -DSOFA_INSTALL_DIR="$PWD/$SOFA" \
+            -DGMSH_INSTALL_PATH="$GMSH" \
+            -DQTM_WITH_FTETWILD=ON \
+            -DFTETWILD_SOURCE_DIR="$PWD/ftetwild"
+
+      - name: Build
+        run: cmake --build build --parallel
+
+      - name: App bundle and dmg
+        run: |
+          zz_macos_packaging/build_macos_app.sh
+          DMG="$(ls QTetraMesher-*-arm64_macOS.dmg | head -n1)"
+          shasum -a 256 "$DMG" > SHA256SUMS-macos.txt
+          ARTIFACT_NAME="${DMG%.dmg}"
+          echo "ARTIFACT_NAME=$ARTIFACT_NAME" >> "$GITHUB_ENV"
+          mkdir -p "artifact/$ARTIFACT_NAME"
+          cp "$DMG" SHA256SUMS-macos.txt "artifact/$ARTIFACT_NAME/"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.ARTIFACT_NAME }}
+          path: artifact/
+
+      - name: Attach to release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            QTetraMesher-*-arm64_macOS.dmg
+            SHA256SUMS-macos.txt

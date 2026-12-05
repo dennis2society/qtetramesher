@@ -13,6 +13,7 @@
 #include <qtetramesher_version.h>
 
 #include <QColorDialog>
+#include <QCoreApplication>
 #include <QDateTime>
 #include <QFileDialog>
 #include <QFontDatabase>
@@ -747,10 +748,15 @@ const char *kLastLoadDirKey = "paths/lastLoadDir";
 const char *kGmshExportVersionKey = "export/gmshVersion";
 
 /// folder of the last file chosen in one of the load dialogs; falls back to the
-/// example data bundled in an AppImage, else empty (= Qt's default)
+/// example data bundled in an AppImage or macOS app, else empty (= Qt's default)
 QString lastLoadDir() {
   const QString dir = QSettings().value(kLastLoadDirKey).toString();
   if (!dir.isEmpty() && QDir(dir).exists()) return dir;
+#ifdef Q_OS_MACOS
+  const QString bundleData =
+      QCoreApplication::applicationDirPath() + "/../Resources/data";
+  if (QDir(bundleData).exists()) return QDir(bundleData).canonicalPath();
+#endif
   const QString appDir = qEnvironmentVariable("APPDIR");
   if (appDir.isEmpty()) return QString();
   const QString dataDir = appDir + "/usr/share/qtetramesher/data";
