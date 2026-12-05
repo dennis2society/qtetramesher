@@ -3,6 +3,7 @@ name: macOS build (Apple Silicon M5/M6)
 on:
   push:
     tags: ['v*', '[0-9]*']
+    branches: ['0.8.6_finetuning']   # temporary, remove before merging
   workflow_dispatch:
     inputs:
       cpu:
