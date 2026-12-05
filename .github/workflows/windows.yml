@@ -1,8 +1,8 @@
 name: Windows build
 
 on:
-  push:
-    tags: ['v*', '[0-9]*']
+  # called by ci.yml
+  workflow_call:
   workflow_dispatch:
     inputs:
       version:
@@ -19,7 +19,7 @@ env:
   GMSH_VERSION: 4.15.2
   BUILD_CONFIG: MinSizeRel
   VCPKG_BINARY_SOURCES: clear;files,${{ github.workspace }}/vcpkg-cache,readwrite
-  # empty for tag builds; passed via env so they are never parsed as script code
+  # empty for CI builds; passed via env so they are never parsed as script code
   QTM_VERSION: ${{ inputs.version }}
   QTM_SUFFIX: ${{ inputs.suffix }}
 
@@ -27,7 +27,8 @@ jobs:
   build:
     runs-on: windows-2022
     permissions:
-      contents: write
+      contents: read
+      actions: write  # for cancelling the CI run
     steps:
       - uses: actions/checkout@v4
 
@@ -152,11 +153,9 @@ jobs:
             zz_installer_windows/QTetraMesher_Setup_*.exe
             zz_installer_windows/SHA256SUMS-windows.txt
 
-      - name: Attach to release
-        if: startsWith(github.ref, 'refs/tags/')
-        uses: softprops/action-gh-release@v2
-        with:
-          files: |
-            zz_installer_windows/QTetraMesher_Win64_*_portable.zip
-            zz_installer_windows/QTetraMesher_Setup_*.exe
-            zz_installer_windows/SHA256SUMS-windows.txt
+      # Inside a CI run (ci.yml) a failed build cancels the other platforms
+      - name: Cancel the other builds
+        if: failure() && github.workflow == 'CI'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run cancel ${{ github.run_id }} --repo ${{ github.repository }}

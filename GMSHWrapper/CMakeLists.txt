@@ -15,6 +15,7 @@ else()
 endif()
 
 add_library(GMSHWrapper SHARED src/GMSHWrapper.cpp)
+target_compile_features(GMSHWrapper PRIVATE cxx_std_20)
 target_include_directories(GMSHWrapper
   PRIVATE
     include

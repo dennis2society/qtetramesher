@@ -1,9 +1,8 @@
 name: macOS build (Apple Silicon M5/M6)
 
 on:
-  push:
-    tags: ['v*', '[0-9]*']
-    branches: ['0.8.6_finetuning']   # temporary, remove before merging
+  # called by ci.yml
+  workflow_call:
   workflow_dispatch:
     inputs:
       cpu:
@@ -23,7 +22,8 @@ jobs:
   build:
     runs-on: macos-26
     permissions:
-      contents: write
+      contents: read
+      actions: write  # for cancelling the CI run
     steps:
       - uses: actions/checkout@v4
 
@@ -120,10 +120,9 @@ jobs:
           name: ${{ env.ARTIFACT_NAME }}
           path: artifact/
 
-      - name: Attach to release
-        if: startsWith(github.ref, 'refs/tags/')
-        uses: softprops/action-gh-release@v2
-        with:
-          files: |
-            QTetraMesher-*-arm64_macOS.dmg
-            SHA256SUMS-macos.txt
+      # Inside a CI run (ci.yml) a failed build cancels the other platforms
+      - name: Cancel the other builds
+        if: failure() && github.workflow == 'CI'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run cancel ${{ github.run_id }} --repo ${{ github.repository }}

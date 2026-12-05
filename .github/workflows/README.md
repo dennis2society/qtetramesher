@@ -2,21 +2,29 @@
 
 | Workflow | File | Runner | Output |
 | --- | --- | --- | --- |
+| CI (all platforms) | [ci.yml](ci.yml) | - | Runs the three workflows below in one run |
 | Windows build | [windows.yml](windows.yml) | `windows-2022` | Portable zip and Inno Setup installer |
 | Linux AppImage | [linux-appimage.yml](linux-appimage.yml) | `ubuntu-22.04` | `QTetraMesher-<version>-x86_64_Linux.AppImage` |
 | macOS build (Apple Silicon M5/M6) | [macos-arm64.yml](macos-arm64.yml) | `macos-26` | `QTetraMesher-<version>-arm64_macOS.dmg` |
 
 All workflows build QTetraMesher from source with fTetWild enabled, package it with the
 scripts in `zz_installer_windows/`, `zz_linux_packaging/` and `zz_macos_packaging/`, and
-upload the result as a build artifact. When started by a tag they also attach the files to the GitHub release.
+upload the result as a build artifact. Nothing is attached to a release automatically.
 
 ## Triggers
 
-- **Manual:** Actions tab, select the workflow, **Run workflow**. Only the artifact is
-  produced; no release is touched. The workflow file must exist on the default branch for
-  the button to appear.
-- **Tag push:** tags starting with `v` or a digit (`v0.8.6`, `0.8.6`). The files are also
-  attached to the release of that tag (created if it does not exist).
+- **Push to any branch except `main`:** `ci.yml` builds all three platforms in one run.
+  If one build fails, it cancels the run, so the other platforms stop as well (a run is
+  only green if all platforms succeed). A new push to the same branch cancels a run of
+  that branch that is still in progress.
+- **`main`:** only manually. Actions tab, **CI**, **Run workflow** builds all platforms;
+  selecting a single platform workflow builds only that one (here a failure cancels
+  nothing else). The buttons only appear for workflow files that exist on `main`; the
+  branch to build is chosen in **Use workflow from**.
+- Tags do not start any build.
+
+The platform workflows have no triggers of their own besides the manual one; `ci.yml`
+calls them (`workflow_call`), so their jobs run inside the CI run.
 
 ## Dependencies
 
@@ -61,7 +69,7 @@ When started manually, the Windows workflow asks for two optional inputs:
 | `version` | Version in the file names, the installer and the app's About dialog (`QTM_VERSION_OVERRIDE`), e.g. `0.8.6-rc1`. Empty: the version from `CMakeLists.txt` (including `QTM_VERSION_SUFFIX`). |
 | `suffix` | Appended to the version in the file names only, e.g. `_test`. |
 
-Both may only contain letters, digits, `.`, `_` and `-`. Tag builds use the version from
+Both may only contain letters, digits, `.`, `_` and `-`. CI builds use the version from
 `CMakeLists.txt` and no suffix.
 
 ### Linux
@@ -97,26 +105,12 @@ flag once: `xattr -dr com.apple.quarantine /Applications/QTetraMesher.app` (or r
    commit. For a pre-release, set `QTM_VERSION_SUFFIX` right below it, e.g.
    `set(QTM_VERSION_SUFFIX "_RC1")` gives `x.y.z_RC1` in the app and all file names
    (`project()` itself only accepts numbers). Set it back to `""` for the final release.
-2. Optionally test with a manual run of the workflows and check the artifacts.
-3. Tag and push:
-   ```bash
-   git tag v0.8.6
-   git push origin v0.8.6
-   ```
-4. All workflows run. When they are finished, the release `v0.8.6` contains the Windows
-   zip and installer, the AppImage, the macOS dmg and the three checksum files. Edit the release notes on
-   GitHub.
-
-Notes:
-
-- The tag must contain the workflow files, so the tag `0.8.5` (created before the
-  workflows existed) cannot be rebuilt. Use a new tag.
-- Each workflow creates the release if needed. If two jobs finish at the same time and
-  one fails with a "release already exists" error, re-run the failed job.
-- Remove a test release including its tag:
-  ```bash
-  gh release delete v0.8.6-test --cleanup-tag -y
-  ```
+2. Push the commit (or start **CI** manually on `main`) and wait until the run is green.
+3. Download the artifacts at the bottom of the run page (kept for 90 days by default) and
+   test them.
+4. Create the release on GitHub (Releases, **Draft a new release**, new tag e.g.
+   `v0.8.6`) and attach the Windows zip and installer, the AppImage, the macOS dmg and
+   the three `SHA256SUMS-*.txt` files.
 
 ## Troubleshooting
 
