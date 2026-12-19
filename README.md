@@ -69,7 +69,6 @@ Since RC1:
 * Moved QtmGLViewer to its own repository and integrated it as a submodule.
 * Added macOS Apple Silicon builds and improved the Linux and Windows build workflows
   and artifact naming.
-* Added the squid model for testing performance on large and small structures.
 
 ### 0.8.6_RC1 - 2026-10-25
 This is an exercise release to test making binary releases from Github workflows.
