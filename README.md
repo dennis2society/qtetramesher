@@ -45,6 +45,32 @@ grading, better surface approximation, performance optimization), the QtmGLViewe
 I have thoroughly looked through the generated code, thrown another model at it to check for risks and things look plausible and work as expected.
 
 ## Changelog
+### 0.8.6
+Includes the 0.8.6_RC1 changes:
+
+* Rotate and scale surface meshes before tetrahedralization, with scaling on the GPU.
+* Show tetrahedral mesh quality and tetrahedralization output in the viewer overlay.
+* Improved Generic Isosurface Stuffing grading, initial cell size estimation and speed.
+* Remember the last tetrahedralization method.
+* Import and export GMSH files using the GMSH library (format 4.1 and 2.2); load
+  GMSH files in a background job.
+* Use a Mobius strip as the default model, and add recent files and View menu shortcuts.
+* Fixed fTetWild tetrahedron orientation and binary artifact naming.
+* Added Windows portable ZIP and installer workflows and a Linux AppImage workflow.
+
+Since RC1:
+
+* Added constrained Delaunay tetrahedralization (CDT).
+* Added geogram-based surface repair and optional remeshing, improved surface export
+  after repair, and improved GMSH robustness.
+* Added transparency controls for solid surface meshes.
+* Enabled fTetWild by default on Windows, and use one shared geogram library for
+  surface repair and fTetWild.
+* Moved QtmGLViewer to its own repository and integrated it as a submodule.
+* Added macOS Apple Silicon builds and improved the Linux and Windows build workflows
+  and artifact naming.
+* Added the squid model for testing performance on large and small structures.
+
 ### 0.8.6_RC1 - 2026-10-25
 This is an exercise release to test making binary releases from Github workflows.
 I have also thrown more Copilot assistance at the project to see how fast it can improve things.

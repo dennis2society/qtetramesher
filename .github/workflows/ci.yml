@@ -1,9 +1,9 @@
 name: CI
 
-# All platforms in one run: automatically on pushes to branches, on main only manually
+# All platforms in one run on branch pushes or manual dispatch
 on:
   push:
-    branches-ignore: [main]
+    branches: ['**']
   workflow_dispatch:
 
 # a new push to the same branch replaces a run that is still in progress

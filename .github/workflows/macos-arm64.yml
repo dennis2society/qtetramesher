@@ -28,6 +28,11 @@ jobs:
         with:
           submodules: recursive
 
+      - name: Update QtmGLViewer to main
+        run: |
+          git submodule update --remote -- QtmGLViewer
+          git -C QtmGLViewer rev-parse HEAD
+
       - name: fTetWild sources
         uses: actions/checkout@v4
         with:

@@ -13,11 +13,11 @@ upload the result as a build artifact. Nothing is attached to a release automati
 
 ## Triggers
 
-- **Push to any branch except `main`:** `ci.yml` builds all three platforms in one run.
+- **Push to any branch, including `main`:** `ci.yml` builds all three platforms in one run.
   The platforms build independently; the run is only green if all of them succeed, a
   failed platform is shown in red. A new push to the same branch cancels a run of
   that branch that is still in progress.
-- **`main`:** only manually. Actions tab, **CI**, **Run workflow** builds all platforms;
+- **Manual runs:** Actions tab, **CI**, **Run workflow** builds all platforms;
   selecting a single platform workflow builds only that one. The buttons only appear for
   workflow files that exist on `main`; the branch to build is chosen in
   **Use workflow from**.
@@ -33,11 +33,16 @@ workflow, so no manual path setup is needed.
 
 | Dependency | Windows | Linux | macOS |
 | --- | --- | --- | --- |
-| Qt 6 | `install-qt-action` (6.9) | apt (Ubuntu 22.04) (Qt 6.2.4) | `install-qt-action` (6.10) |
+| Qt 6 | `install-qt-action` (6.9) | `install-qt-action` (6.10) | `install-qt-action` (6.10) |
 | CGAL, assimp, Eigen, GMP, Boost | vcpkg (`x64-windows`) | apt (Ubuntu 22.04) | Homebrew (`eigen@3`, `libomp` for OpenMP) |
 | SOFA | release zip `SOFA_v<ver>_Win64.zip` | release zip `SOFA_v<ver>_Linux_Python3.10.zip` | release zip `SOFA_v<ver>_MacOS.zip` (arm64) |
 | GMSH | built from source with MSVC (the SDK is MinGW) | SDK tgz from gmsh.info | SDK tgz `gmsh-<ver>-MacOSARM-sdk.tgz` |
 | fTetWild | git checkout of `wildmeshing/fTetWild` (default branch) | same | same |
+
+Each platform workflow updates the QtmGLViewer submodule to the latest `main` and logs
+its commit. Builds of the same QTetraMesher commit can therefore use different viewer
+commits. A normal recursive clone uses the recorded submodule commit; run
+`git submodule update --init --remote -- QtmGLViewer` to update it to `main`.
 
 Versions are set in the `env:` block at the top of each workflow (`SOFA_VERSION`,
 `GMSH_VERSION`). To update a library, change the version there and run the workflow.

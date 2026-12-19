@@ -1,3 +1,4 @@
 [submodule "QtmGLViewer"]
 	path = QtmGLViewer
 	url = https://github.com/dennis2society/QtmGLViewer.git
+	branch = main
