@@ -11,7 +11,7 @@ This is a tetrahedral mesh generator for Windows and Linux that combines multipl
 <b>The following algorithms are supported in this project</b> (most of them as 3rd party libraries):
 * [SOFA TetraStuffing](https://www.sofa-framework.org/): isosurface stuffing from the SOFA Framework, based on [Shewchuk's Isosurface Stuffing](http://www.cs.berkeley.edu/~jrs/papers/stuffing.pdf)
 * [CGAL Tetrahedralize](https://www.cgal.org/): Delaunay refinement of the surface mesh with the CGAL Mesh_3 package
-* Generic Isosurface Stuffing: this project's own implementation of [Labelle and Shewchuk's Isosurface Stuffing](http://www.cs.berkeley.edu/~jrs/papers/stuffing.pdf) (SIGGRAPH 2007), with optional graded tetrahedra
+* <b>Generic Isosurface Stuffing</b>: this project's own implementation of [Labelle and Shewchuk's Isosurface Stuffing](http://www.cs.berkeley.edu/~jrs/papers/stuffing.pdf) (SIGGRAPH 2007), with optional graded tetrahedra
 * [Tetgen](https://wias-berlin.de/software/index.jsp?id=TetGen&lang=1): constrained Delaunay tetrahedralization
 * [GMSH](https://gmsh.info/): tetrahedral meshing with the GMSH library
 * [fTetWild](https://github.com/wildmeshing/fTetWild): robust tetrahedralization of imperfect surfaces (built by default, `QTM_WITH_FTETWILD=ON`, skipped if fTetWild is not found)
