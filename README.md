@@ -1,6 +1,6 @@
 # QTetraMesher
 
-This is a tetrahedral mesh generator for Windows and Linux that combines multiple tetrahedra generation algorithms in a Qt6 GUI.
+This is a tetrahedral mesh generator for Windows, Linux and MacOS (ARM64) that combines multiple tetrahedra generation algorithms in a Qt6 GUI.
 <p align="center">
   <a href="QTetraMesher_0_8_5_Windows_ftetwild.jpg"><img src="QTetraMesher_0_8_5_Windows_ftetwild.jpg" alt="ScreenShot (Windows, fTetWild)" width="30%"></a>
   <a href="QTetraMesher_0_8_5_Linux_GIsoStuffing.jpg"><img src="QTetraMesher_0_8_5_Linux_GIsoStuffing.jpg" alt="ScreenShot (Linux, Generic Isosurface Stuffing)" width="31%"></a>
